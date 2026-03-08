@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menu — Savoria Restaurant</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ===== MENU PAGE ===== */
+    .menu-page { padding-top: var(--nav-h); }
+    .menu-hero {
+      padding: 60px 0 40px;
+      background: linear-gradient(180deg, var(--bg-section) 0%, var(--bg) 100%);
+      text-align: center;
+      position: relative; overflow: hidden;
+    }
+    .menu-hero::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 50% -20%, rgba(244,169,42,0.1) 0%, transparent 60%);
+    }
+    .menu-hero h1 { font-size: clamp(2.5rem, 5vw, 4rem); margin-bottom: 12px; position: relative; }
+    .menu-hero p { color: var(--text-muted); font-size: 1.1rem; position: relative; }
+
+    /* Search + Filter Bar */
+    .menu-controls {
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 0;
+      position: sticky; top: var(--nav-h); z-index: 100;
+    }
+    .controls-inner {
+      display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+    }
+    .search-wrap {
+      position: relative; flex: 1; min-width: 240px;
+    }
+    .search-wrap input {
+      width: 100%;
+      padding: 12px 16px 12px 44px;
+      border: 1px solid var(--border);
+      border-radius: 50px; font-size: 0.95rem;
+      background: var(--bg-card); color: var(--text-main);
+      transition: all var(--transition);
+    }
+    .search-wrap input:focus {
+      border-color: var(--amber); outline: none;
+      box-shadow: 0 0 0 3px rgba(244,169,42,0.15);
+    }
+    .search-icon {
+      position: absolute; left: 16px; top: 50%;
+      transform: translateY(-50%); color: var(--text-muted); font-size: 1rem;
+    }
+    .filter-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filter-chip {
+      padding: 8px 20px; border-radius: 50px;
+      border: 1px solid var(--border);
+      background: transparent; color: var(--text-muted);
+      font-size: 0.85rem; font-weight: 500;
+      cursor: pointer; transition: all var(--transition);
+      font-family: inherit;
+    }
+    .filter-chip:hover { border-color: var(--amber); color: var(--amber); }
+    .filter-chip.active {
+      background: var(--amber); border-color: var(--amber);
+      color: #1A1A1A; font-weight: 700;
+    }
+
+    /* Sort */
+    .sort-select {
+      padding: 10px 16px; border-radius: 50px;
+      border: 1px solid var(--border);
+      background: var(--bg-card); color: var(--text-main);
+      font-size: 0.85rem; cursor: pointer;
+      transition: all var(--transition);
+    }
+    .sort-select:focus { border-color: var(--amber); }
+
+    /* Menu Grid */
+    .menu-section { padding: 40px 0 80px; }
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 24px;
+    }
+    .menu-results-info {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 24px; flex-wrap: wrap; gap: 8px;
+    }
+    .menu-results-info span { font-size: 0.9rem; color: var(--text-muted); }
+    .empty-state {
+      grid-column: 1/-1; text-align: center;
+      padding: 80px 20px;
+    }
+    .empty-state .empty-icon { font-size: 4rem; margin-bottom: 16px; }
+    .empty-state h3 { font-size: 1.5rem; margin-bottom: 8px; }
+    .empty-state p { color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <div id="navbar-placeholder"></div>
+
+  <div class="menu-page">
+    <div class="menu-hero">
+      <div class="container">
+        <div class="section-tag">Our Menu</div>
+        <h1>Discover Every Flavour</h1>
+        <p>Browse our full menu — from bold burgers to elegant rice dishes.</p>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="menu-controls">
+      <div class="container controls-inner">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" placeholder="Search dishes, ingredients…" autocomplete="off">
+        </div>
+        <div class="filter-chips" id="filterChips">
+          <button class="filter-chip active" data-cat="All">All</button>
+          <button class="filter-chip" data-cat="Burger">🍔 Burgers</button>
+          <button class="filter-chip" data-cat="Pizza">🍕 Pizza</button>
+          <button class="filter-chip" data-cat="Rice">🍚 Rice</button>
+          <button class="filter-chip" data-cat="Drinks">🥤 Drinks</button>
+        </div>
+        <select class="sort-select" id="sortSelect">
+          <option value="default">Sort: Default</option>
+          <option value="price-asc">Price: Low → High</option>
+          <option value="price-desc">Price: High → Low</option>
+          <option value="rating">Top Rated</option>
+          <option value="name">Name A-Z</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Menu Items -->
+    <section class="menu-section">
+      <div class="container">
+        <div class="menu-results-info">
+          <span id="resultsCount">Loading…</span>
+        </div>
+        <div class="menu-grid" id="menuGrid">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="app.js"></script>
+  <script>
+    document.getElementById('navbar-placeholder').innerHTML = navbarHTML('Menu');
+    document.getElementById('footer-placeholder').innerHTML = footerHTML();
+
+    let allItems = DB.getMenu();
+    let activeCategory = 'All';
+    let searchQuery = '';
+    let sortMode = 'default';
+
+    // Check URL params for category
+    const urlParams = new URLSearchParams(window.location.search);
+    const catParam = urlParams.get('cat');
+    if (catParam) {
+      activeCategory = catParam;
+      document.querySelectorAll('.filter-chip').forEach(c => {
+        c.classList.toggle('active', c.dataset.cat === catParam || (catParam && c.dataset.cat === catParam));
+      });
+    }
+
+    function getFiltered() {
+      let items = [...allItems];
+      if (activeCategory !== 'All') items = items.filter(i => i.category === activeCategory);
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        items = items.filter(i => i.name.toLowerCase().includes(q) || i.description.toLowerCase().includes(q) || i.category.toLowerCase().includes(q));
+      }
+      switch(sortMode) {
+        case 'price-asc':  items.sort((a,b) => a.price - b.price); break;
+        case 'price-desc': items.sort((a,b) => b.price - a.price); break;
+        case 'rating':     items.sort((a,b) => b.rating - a.rating); break;
+        case 'name':       items.sort((a,b) => a.name.localeCompare(b.name)); break;
+      }
+      return items;
+    }
+
+    function render() {
+      const items = getFiltered();
+      const grid = document.getElementById('menuGrid');
+      document.getElementById('resultsCount').textContent = `${items.length} dish${items.length !== 1 ? 'es' : ''} found`;
+
+      if (items.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">🍽</div>
+            <h3>No dishes found</h3>
+            <p>Try adjusting your search or category filter.</p>
+          </div>`;
+        return;
+      }
+      grid.innerHTML = items.map(renderFoodCard).join('');
+
+      // Animate in
+      grid.querySelectorAll('.food-card').forEach((el, i) => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(20px)';
+        setTimeout(() => {
+          el.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+          el.style.opacity = '1';
+          el.style.transform = 'translateY(0)';
+        }, i * 60);
+      });
+    }
+
+    // Filter chips
+    document.getElementById('filterChips').addEventListener('click', e => {
+      const chip = e.target.closest('.filter-chip');
+      if (!chip) return;
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      activeCategory = chip.dataset.cat;
+      render();
+    });
+
+    // Search
+    let searchTimeout;
+    document.getElementById('searchInput').addEventListener('input', e => {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => {
+        searchQuery = e.target.value.trim();
+        render();
+      }, 250);
+    });
+
+    // Sort
+    document.getElementById('sortSelect').addEventListener('change', e => {
+      sortMode = e.target.value;
+      render();
+    });
+
+    // Init
+    if (catParam) {
+      activeCategory = catParam;
+      document.querySelectorAll('.filter-chip').forEach(c => {
+        c.classList.toggle('active', c.dataset.cat === catParam);
+      });
+    }
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout — Savoria Restaurant</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .checkout-page { padding-top: calc(var(--nav-h) + 60px); padding-bottom: 80px; }
+    .checkout-layout { display: grid; grid-template-columns: 1fr 400px; gap: 32px; align-items: start; }
+
+    /* Steps */
+    .checkout-steps { display: flex; gap: 0; margin-bottom: 40px; }
+    .step { flex: 1; display: flex; align-items: center; gap: 10px; }
+    .step-num {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.9rem; flex-shrink: 0;
+      transition: all var(--transition);
+    }
+    .step.active .step-num { background: var(--amber); border-color: var(--amber); color: #1A1A1A; }
+    .step.done .step-num { background: #22c55e; border-color: #22c55e; color: #fff; }
+    .step-label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+    .step.active .step-label { color: var(--text-main); }
+    .step-line { flex: 1; height: 2px; background: var(--border); margin: 0 8px; }
+    .step-line.done { background: var(--amber); }
+
+    /* Form panels */
+    .form-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px; margin-bottom: 24px; }
+    .form-panel h3 { font-size: 1.2rem; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-grid.full { grid-template-columns: 1fr; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.span2 { grid-column: 1/-1; }
+    .form-label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+    .form-input {
+      padding: 12px 16px; border: 1px solid var(--border);
+      border-radius: var(--radius-sm); font-size: 0.95rem;
+      background: var(--bg); color: var(--text-main);
+      transition: all var(--transition);
+    }
+    .form-input:focus { border-color: var(--amber); outline: none; box-shadow: 0 0 0 3px rgba(244,169,42,0.15); }
+    .form-input.error { border-color: #dc2626; }
+    .form-error { font-size: 0.8rem; color: #dc2626; display: none; }
+    .form-group.has-error .form-error { display: block; }
+    .form-group.has-error .form-input { border-color: #dc2626; }
+
+    /* Payment methods */
+    .payment-methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+    .pay-method {
+      border: 2px solid var(--border); border-radius: var(--radius-sm);
+      padding: 16px 12px; text-align: center; cursor: pointer;
+      transition: all var(--transition);
+    }
+    .pay-method:hover { border-color: var(--amber); }
+    .pay-method.selected { border-color: var(--amber); background: rgba(244,169,42,0.08); }
+    .pay-method .pm-icon { font-size: 1.8rem; margin-bottom: 6px; }
+    .pay-method .pm-label { font-size: 0.8rem; font-weight: 600; }
+
+    /* Card fields */
+    .card-fields { display: none; }
+    .card-fields.show { display: block; }
+    .card-number-wrap { position: relative; }
+    .card-type-icon { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 1.2rem; }
+
+    /* Order Summary sidebar */
+    .summary-sidebar { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; position: sticky; top: calc(var(--nav-h) + 24px); }
+    .summary-sidebar h3 { font-size: 1.2rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+    .summary-item { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
+    .summary-item img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; }
+    .summary-item-info { flex: 1; }
+    .summary-item-name { font-size: 0.9rem; font-weight: 600; margin-bottom: 2px; }
+    .summary-item-qty { font-size: 0.8rem; color: var(--text-muted); }
+    .summary-item-price { font-size: 0.95rem; font-weight: 700; color: var(--amber); }
+    .summary-divider { height: 1px; background: var(--border); margin: 16px 0; }
+    .summary-row { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 10px; }
+    .summary-total { display: flex; justify-content: space-between; font-size: 1.05rem; font-weight: 700; padding-top: 12px; border-top: 1px solid var(--border); margin-top: 12px; }
+    .summary-total .amount { color: var(--amber); font-family: 'Playfair Display', serif; font-size: 1.3rem; }
+
+    /* Place order btn */
+    .place-order-btn {
+      width: 100%; padding: 18px; background: var(--amber); color: #1A1A1A;
+      border: none; border-radius: 50px; font-size: 1.05rem; font-weight: 700;
+      cursor: pointer; transition: all var(--transition);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      margin-top: 24px;
+    }
+    .place-order-btn:hover { background: var(--amber-deep); color: #fff; transform: translateY(-2px); box-shadow: 0 8px 30px rgba(244,169,42,0.4); }
+    .place-order-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    /* Processing overlay */
+    .processing-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      z-index: 9999; display: none;
+      align-items: center; justify-content: center;
+    }
+    .processing-overlay.show { display: flex; }
+    .processing-card {
+      background: var(--bg); border-radius: var(--radius);
+      padding: 48px; text-align: center; max-width: 340px;
+    }
+    .processing-spinner {
+      width: 56px; height: 56px; border: 4px solid var(--border);
+      border-top-color: var(--amber); border-radius: 50%;
+      margin: 0 auto 20px; animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .processing-card h3 { margin-bottom: 8px; }
+    .processing-card p { color: var(--text-muted); font-size: 0.9rem; }
+
+    @media (max-width: 900px) { .checkout-layout { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } .payment-methods { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="navbar-placeholder"></div>
+
+  <div class="checkout-page">
+    <div class="container">
+      <div style="margin-bottom:32px;">
+        <div class="section-tag">Almost There</div>
+        <h1 style="font-size:2.5rem;">Checkout</h1>
+      </div>
+
+      <!-- Steps -->
+      <div class="checkout-steps">
+        <div class="step active">
+          <div class="step-num">1</div>
+          <div class="step-label">Your Details</div>
+        </div>
+        <div class="step-line"></div>
+        <div class="step active">
+          <div class="step-num">2</div>
+          <div class="step-label">Payment</div>
+        </div>
+        <div class="step-line"></div>
+        <div class="step" id="step3">
+          <div class="step-num">3</div>
+          <div class="step-label">Confirmation</div>
+        </div>
+      </div>
+
+      <div class="checkout-layout">
+        <!-- Left: Forms -->
+        <div>
+          <!-- Contact Info -->
+          <div class="form-panel">
+            <h3>👤 Contact Information</h3>
+            <div class="form-grid">
+              <div class="form-group" id="fg-fname">
+                <label class="form-label">First Name *</label>
+                <input class="form-input" type="text" id="fname" placeholder="John">
+                <span class="form-error">First name is required</span>
+              </div>
+              <div class="form-group" id="fg-lname">
+                <label class="form-label">Last Name *</label>
+                <input class="form-input" type="text" id="lname" placeholder="Doe">
+                <span class="form-error">Last name is required</span>
+              </div>
+              <div class="form-group" id="fg-phone">
+                <label class="form-label">Phone Number *</label>
+                <input class="form-input" type="tel" id="phone" placeholder="+1 (555) 000-0000">
+                <span class="form-error">Valid phone required</span>
+              </div>
+              <div class="form-group" id="fg-email">
+                <label class="form-label">Email Address *</label>
+                <input class="form-input" type="email" id="email" placeholder="john@email.com">
+                <span class="form-error">Valid email required</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Delivery Address -->
+          <div class="form-panel">
+            <h3>📍 Delivery Address</h3>
+            <div class="form-grid">
+              <div class="form-group span2" id="fg-address">
+                <label class="form-label">Street Address *</label>
+                <input class="form-input" type="text" id="address" placeholder="123 Main Street, Apt 4B">
+                <span class="form-error">Address is required</span>
+              </div>
+              <div class="form-group" id="fg-city">
+                <label class="form-label">City *</label>
+                <input class="form-input" type="text" id="city" placeholder="New York">
+                <span class="form-error">City is required</span>
+              </div>
+              <div class="form-group">
+                <label class="form-label">State / ZIP</label>
+                <input class="form-input" type="text" id="zip" placeholder="NY 10001">
+              </div>
+              <div class="form-group span2">
+                <label class="form-label">Delivery Notes (optional)</label>
+                <textarea class="form-input" id="notes" rows="2" placeholder="Ring bell, leave at door, call on arrival…" style="resize:vertical;"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Payment -->
+          <div class="form-panel">
+            <h3>💳 Payment Method</h3>
+            <div class="payment-methods">
+              <div class="pay-method selected" data-method="card" onclick="selectPayment('card')">
+                <div class="pm-icon">💳</div>
+                <div class="pm-label">Credit Card</div>
+              </div>
+              <div class="pay-method" data-method="paypal" onclick="selectPayment('paypal')">
+                <div class="pm-icon">🅿️</div>
+                <div class="pm-label">PayPal</div>
+              </div>
+              <div class="pay-method" data-method="cash" onclick="selectPayment('cash')">
+                <div class="pm-icon">💵</div>
+                <div class="pm-label">Cash on Delivery</div>
+              </div>
+            </div>
+
+            <!-- Card fields -->
+            <div class="card-fields show" id="cardFields">
+              <div class="form-grid">
+                <div class="form-group span2">
+                  <label class="form-label">Card Number</label>
+                  <div class="card-number-wrap">
+                    <input class="form-input" type="text" id="cardNum" placeholder="4242 4242 4242 4242" maxlength="19" oninput="formatCard(this)">
+                    <span class="card-type-icon" id="cardTypeIcon">💳</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Cardholder Name</label>
+                  <input class="form-input" type="text" id="cardName" placeholder="John Doe">
+                </div>
+                <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                  <div>
+                    <label class="form-label">Expiry</label>
+                    <input class="form-input" type="text" id="cardExp" placeholder="MM/YY" maxlength="5" oninput="formatExpiry(this)">
+                  </div>
+                  <div>
+                    <label class="form-label">CVV</label>
+                    <input class="form-input" type="password" id="cardCvv" placeholder="•••" maxlength="4">
+                  </div>
+                </div>
+              </div>
+              <p style="font-size:0.8rem;color:var(--text-muted);margin-top:12px;">🔒 This is a demo. Use card <strong>4242 4242 4242 4242</strong> for testing.</p>
+            </div>
+
+            <!-- PayPal message -->
+            <div id="paypalInfo" style="display:none;text-align:center;padding:32px;border:1px dashed var(--border);border-radius:12px;color:var(--text-muted);">
+              <div style="font-size:2.5rem;margin-bottom:12px;">🅿️</div>
+              <p>You'll be redirected to PayPal to complete your payment securely.</p>
+            </div>
+
+            <!-- Cash message -->
+            <div id="cashInfo" style="display:none;text-align:center;padding:32px;border:1px dashed var(--border);border-radius:12px;color:var(--text-muted);">
+              <div style="font-size:2.5rem;margin-bottom:12px;">💵</div>
+              <p>Please have exact change ready. Our delivery partner will collect payment at your door.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Summary -->
+        <div class="summary-sidebar" id="summaryPanel">
+          <h3>Order Summary</h3>
+          <div id="summaryItems"><!-- injected by JS --></div>
+          <div class="summary-divider"></div>
+          <div id="summaryTotals"><!-- injected --></div>
+          <button class="place-order-btn" onclick="placeOrder()" id="placeOrderBtn">
+            🍽 Place Order
+          </button>
+          <div style="text-align:center;margin-top:12px;font-size:0.8rem;color:var(--text-muted);">
+            🔐 Secure payment · 30-min delivery guarantee
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Processing overlay -->
+  <div class="processing-overlay" id="processingOverlay">
+    <div class="processing-card">
+      <div class="processing-spinner"></div>
+      <h3>Processing Payment…</h3>
+      <p>Please don't close this window.</p>
+    </div>
+  </div>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="app.js"></script>
+  <script>
+    document.getElementById('navbar-placeholder').innerHTML = navbarHTML();
+    document.getElementById('footer-placeholder').innerHTML = footerHTML();
+
+    let selectedPayment = 'card';
+
+    // Render order summary
+    function renderSummary() {
+      const cart = Cart.getAll();
+      if (cart.length === 0) { window.location.href = 'cart.html'; return; }
+
+      const subtotal = Cart.total();
+      const delivery = 3.99;
+      const tax = subtotal * 0.08;
+      const total = subtotal + delivery + tax;
+
+      document.getElementById('summaryItems').innerHTML = cart.map(i => `
+        <div class="summary-item">
+          <img src="${i.image}" alt="${i.name}" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=100&q=80'">
+          <div class="summary-item-info">
+            <div class="summary-item-name">${i.name}</div>
+            <div class="summary-item-qty">× ${i.qty}</div>
+          </div>
+          <div class="summary-item-price">$${(i.price * i.qty).toFixed(2)}</div>
+        </div>`).join('');
+
+      document.getElementById('summaryTotals').innerHTML = `
+        <div class="summary-row"><span style="color:var(--text-muted)">Subtotal</span><span>$${subtotal.toFixed(2)}</span></div>
+        <div class="summary-row"><span style="color:var(--text-muted)">Delivery</span><span>$${delivery.toFixed(2)}</span></div>
+        <div class="summary-row"><span style="color:var(--text-muted)">Tax (8%)</span><span>$${tax.toFixed(2)}</span></div>
+        <div class="summary-total"><span>Total</span><span class="amount">$${total.toFixed(2)}</span></div>`;
+
+      // Store totals for order
+      window._orderTotal = total;
+    }
+
+    function selectPayment(method) {
+      selectedPayment = method;
+      document.querySelectorAll('.pay-method').forEach(el => el.classList.remove('selected'));
+      document.querySelector(`[data-method="${method}"]`).classList.add('selected');
+      document.getElementById('cardFields').classList.toggle('show', method === 'card');
+      document.getElementById('paypalInfo').style.display = method === 'paypal' ? 'block' : 'none';
+      document.getElementById('cashInfo').style.display = method === 'cash' ? 'block' : 'none';
+    }
+
+    function formatCard(el) {
+      let v = el.value.replace(/\D/g, '').slice(0, 16);
+      el.value = v.replace(/(.{4})/g, '$1 ').trim();
+      const icon = document.getElementById('cardTypeIcon');
+      if (v.startsWith('4')) icon.textContent = '💳 Visa';
+      else if (v.startsWith('5')) icon.textContent = '💳 MC';
+      else if (v.startsWith('3')) icon.textContent = '💳 Amex';
+      else icon.textContent = '💳';
+    }
+
+    function formatExpiry(el) {
+      let v = el.value.replace(/\D/g, '');
+      if (v.length >= 2) v = v.slice(0,2) + '/' + v.slice(2,4);
+      el.value = v;
+    }
+
+    function validate() {
+      let valid = true;
+      const fields = [
+        { id: 'fname', fgId: 'fg-fname', test: v => v.length > 0 },
+        { id: 'lname', fgId: 'fg-lname', test: v => v.length > 0 },
+        { id: 'phone', fgId: 'fg-phone', test: v => v.length >= 7 },
+        { id: 'email', fgId: 'fg-email', test: v => /\S+@\S+\.\S+/.test(v) },
+        { id: 'address', fgId: 'fg-address', test: v => v.length > 5 },
+        { id: 'city', fgId: 'fg-city', test: v => v.length > 1 },
+      ];
+      fields.forEach(({ id, fgId, test }) => {
+        const el = document.getElementById(id);
+        const fg = document.getElementById(fgId);
+        const ok = test(el.value.trim());
+        fg.classList.toggle('has-error', !ok);
+        if (!ok) valid = false;
+      });
+      return valid;
+    }
+
+    function placeOrder() {
+      if (!validate()) {
+        showToast('⚠️ Please fill in all required fields');
+        return;
+      }
+
+      const overlay = document.getElementById('processingOverlay');
+      overlay.classList.add('show');
+
+      // Simulate payment processing
+      setTimeout(() => {
+        overlay.classList.remove('show');
+
+        // Build order object
+        const order = {
+          id: 'ORD-' + Date.now(),
+          date: new Date().toISOString(),
+          customer: {
+            name: document.getElementById('fname').value + ' ' + document.getElementById('lname').value,
+            phone: document.getElementById('phone').value,
+            email: document.getElementById('email').value,
+            address: document.getElementById('address').value + ', ' + document.getElementById('city').value,
+            notes: document.getElementById('notes').value,
+          },
+          items: Cart.getAll(),
+          total: window._orderTotal,
+          paymentMethod: selectedPayment,
+          status: 'Pending'
+        };
+
+        DB.addOrder(order);
+        Cart.clear();
+        sessionStorage.setItem('lastOrder', JSON.stringify(order));
+        window.location.href = 'order-success.html';
+      }, 3000);
+    }
+
+    renderSummary();
+  </script>
+</body>
+</html>

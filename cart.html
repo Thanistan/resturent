@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cart — Savoria Restaurant</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .cart-page { padding-top: calc(var(--nav-h) + 60px); padding-bottom: 80px; }
+    .cart-layout { display: grid; grid-template-columns: 1fr 380px; gap: 32px; align-items: start; }
+    
+    /* Cart Items */
+    .cart-items-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .cart-panel-header { padding: 24px 28px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .cart-panel-header h2 { font-size: 1.4rem; }
+    .clear-btn { background: none; color: var(--text-muted); font-size: 0.85rem; padding: 6px 12px; border-radius: 50px; border: 1px solid var(--border); transition: all var(--transition); }
+    .clear-btn:hover { border-color: #dc2626; color: #dc2626; }
+
+    .cart-item {
+      display: flex; gap: 20px; align-items: center;
+      padding: 24px 28px; border-bottom: 1px solid var(--border);
+      animation: slideIn 0.3s ease;
+    }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+    .cart-item:last-child { border-bottom: none; }
+    .cart-item-img { width: 90px; height: 90px; border-radius: 12px; object-fit: cover; flex-shrink: 0; }
+    .cart-item-info { flex: 1; }
+    .cart-item-cat { font-size: 0.75rem; color: var(--amber); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+    .cart-item-name { font-weight: 700; font-size: 1.05rem; margin-bottom: 6px; }
+    .cart-item-price { font-size: 0.9rem; color: var(--text-muted); }
+    .cart-item-controls { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+    .qty-btn {
+      width: 32px; height: 32px; border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--bg); color: var(--text-main);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; font-weight: 700; cursor: pointer;
+      transition: all var(--transition);
+    }
+    .qty-btn:hover { background: var(--amber); border-color: var(--amber); color: #1A1A1A; }
+    .qty-value { font-weight: 700; font-size: 1rem; min-width: 20px; text-align: center; }
+    .cart-item-total { font-family: 'Playfair Display', serif; font-size: 1.3rem; font-weight: 700; color: var(--amber); flex-shrink: 0; }
+    .remove-btn { background: none; border: none; color: var(--text-muted); font-size: 1.2rem; cursor: pointer; padding: 4px; transition: color var(--transition); }
+    .remove-btn:hover { color: #dc2626; }
+
+    /* Empty State */
+    .cart-empty { text-align: center; padding: 80px 40px; }
+    .cart-empty-icon { font-size: 5rem; margin-bottom: 20px; }
+    .cart-empty h3 { font-size: 1.8rem; margin-bottom: 12px; }
+    .cart-empty p { color: var(--text-muted); margin-bottom: 32px; }
+
+    /* Order Summary */
+    .order-summary { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; position: sticky; top: calc(var(--nav-h) + 24px); }
+    .order-summary h3 { font-size: 1.3rem; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+    .summary-row { display: flex; justify-content: space-between; margin-bottom: 14px; font-size: 0.9rem; }
+    .summary-row.total { font-size: 1.1rem; font-weight: 700; padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--border); }
+    .summary-row.total .amount { color: var(--amber); font-family: 'Playfair Display', serif; font-size: 1.4rem; }
+    .summary-label { color: var(--text-muted); }
+    .promo-row { margin-top: 20px; margin-bottom: 20px; display: flex; gap: 8px; }
+    .promo-input { flex: 1; padding: 10px 14px; border: 1px solid var(--border); border-radius: 50px; font-size: 0.9rem; background: var(--bg); color: var(--text-main); }
+    .promo-input:focus { border-color: var(--amber); outline: none; }
+    .promo-btn { padding: 10px 16px; border-radius: 50px; background: var(--bg-section); border: 1px solid var(--border); font-size: 0.85rem; font-weight: 600; color: var(--text-main); transition: all var(--transition); }
+    .promo-btn:hover { background: var(--amber); border-color: var(--amber); color: #1A1A1A; }
+    .checkout-btn { width: 100%; padding: 16px; background: var(--amber); color: #1A1A1A; border: none; border-radius: 50px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: all var(--transition); display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; }
+    .checkout-btn:hover { background: var(--amber-deep); color: #fff; transform: translateY(-2px); box-shadow: 0 8px 25px rgba(244,169,42,0.4); }
+    .secure-note { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 14px; font-size: 0.8rem; color: var(--text-muted); }
+    .payment-icons { display: flex; justify-content: center; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+    .payment-icon { background: var(--bg); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
+
+    @media (max-width: 900px) { .cart-layout { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { .cart-item { flex-wrap: wrap; } .cart-item-img { width: 70px; height: 70px; } }
+  </style>
+</head>
+<body>
+  <div id="navbar-placeholder"></div>
+
+  <div class="cart-page">
+    <div class="container">
+      <div style="margin-bottom:32px;">
+        <div class="section-tag">Your Order</div>
+        <h1 style="font-size:2.5rem;">Shopping Cart</h1>
+      </div>
+
+      <div class="cart-layout" id="cartLayout">
+        <!-- Injected by JS -->
+      </div>
+    </div>
+  </div>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="app.js"></script>
+  <script>
+    document.getElementById('navbar-placeholder').innerHTML = navbarHTML('Cart');
+    document.getElementById('footer-placeholder').innerHTML = footerHTML();
+
+    function renderCart() {
+      const cart = Cart.getAll();
+      const layout = document.getElementById('cartLayout');
+
+      if (cart.length === 0) {
+        layout.innerHTML = `
+          <div class="cart-empty" style="grid-column:1/-1">
+            <div class="cart-empty-icon">🛒</div>
+            <h3>Your cart is empty</h3>
+            <p>Looks like you haven't added anything yet.</p>
+            <a href="menu.html" class="btn btn-primary">Browse Menu</a>
+          </div>`;
+        return;
+      }
+
+      const subtotal = Cart.total();
+      const delivery = subtotal > 0 ? 3.99 : 0;
+      const tax = subtotal * 0.08;
+      const total = subtotal + delivery + tax;
+
+      layout.innerHTML = `
+        <!-- Cart Items -->
+        <div class="cart-items-panel">
+          <div class="cart-panel-header">
+            <h2>Cart (${Cart.count()} items)</h2>
+            <button class="clear-btn" onclick="clearCart()">🗑 Clear all</button>
+          </div>
+          ${cart.map(item => `
+            <div class="cart-item" id="item-${item.id}">
+              <img class="cart-item-img" src="${item.image}" alt="${item.name}" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&q=80'">
+              <div class="cart-item-info">
+                <div class="cart-item-cat">${item.category}</div>
+                <div class="cart-item-name">${item.name}</div>
+                <div class="cart-item-price">$${item.price.toFixed(2)} each</div>
+                <div class="cart-item-controls">
+                  <button class="qty-btn" onclick="changeQty(${item.id}, -1)">−</button>
+                  <span class="qty-value" id="qty-${item.id}">${item.qty}</span>
+                  <button class="qty-btn" onclick="changeQty(${item.id}, 1)">+</button>
+                </div>
+              </div>
+              <div class="cart-item-total">$${(item.price * item.qty).toFixed(2)}</div>
+              <button class="remove-btn" onclick="removeItem(${item.id})" title="Remove">✕</button>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Order Summary -->
+        <div class="order-summary">
+          <h3>Order Summary</h3>
+          <div class="summary-row"><span class="summary-label">Subtotal</span><span>$${subtotal.toFixed(2)}</span></div>
+          <div class="summary-row"><span class="summary-label">Delivery Fee</span><span>$${delivery.toFixed(2)}</span></div>
+          <div class="summary-row"><span class="summary-label">Tax (8%)</span><span>$${tax.toFixed(2)}</span></div>
+          <div class="summary-row total">
+            <span>Total</span>
+            <span class="amount">$${total.toFixed(2)}</span>
+          </div>
+          <div class="promo-row">
+            <input class="promo-input" type="text" placeholder="Promo code…" id="promoInput">
+            <button class="promo-btn" onclick="applyPromo()">Apply</button>
+          </div>
+          <a href="checkout.html" class="checkout-btn">
+            🔒 Proceed to Checkout
+          </a>
+          <div class="secure-note">🔐 Secure checkout — 256-bit SSL encrypted</div>
+          <div class="payment-icons">
+            <span class="payment-icon">💳 Visa</span>
+            <span class="payment-icon">💳 MC</span>
+            <span class="payment-icon">🅿 PayPal</span>
+            <span class="payment-icon">◉ Stripe</span>
+          </div>
+        </div>`;
+    }
+
+    function changeQty(id, delta) {
+      const cart = Cart.getAll();
+      const item = cart.find(c => c.id === id);
+      if (!item) return;
+      Cart.updateQty(id, item.qty + delta);
+      renderCart();
+    }
+
+    function removeItem(id) {
+      const el = document.getElementById(`item-${id}`);
+      if (el) { el.style.opacity = '0'; el.style.transform = 'translateX(30px)'; el.style.transition = '0.3s'; }
+      setTimeout(() => { Cart.remove(id); renderCart(); }, 300);
+    }
+
+    function clearCart() {
+      if (confirm('Remove all items from cart?')) {
+        Cart.clear(); renderCart();
+      }
+    }
+
+    function applyPromo() {
+      const code = document.getElementById('promoInput').value.trim().toUpperCase();
+      if (code === 'SAVORIA10') showToast('✅ Promo code applied! 10% off');
+      else showToast('❌ Invalid promo code', 'error');
+    }
+
+    window.addEventListener('cartUpdated', renderCart);
+    renderCart();
+  </script>
+</body>
+</html>
